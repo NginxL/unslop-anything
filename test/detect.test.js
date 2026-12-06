@@ -5231,6 +5231,48 @@ test("tracked-caps-label catches leading-dot Tailwind tracking and rem letter-sp
   );
 });
 
+test("tracked-caps-label reads quoted JS letter spacing with CSS thresholds (issue #711)", () => {
+  const flagged = (source) =>
+    scanSource(source, "Dashboard.tsx").filter((f) => f.rule === "tracked-caps-label").length;
+
+  assert.strictEqual(
+    flagged('<Typography sx={{ textTransform: "uppercase", letterSpacing: "0.1em" }}>Overview</Typography>'),
+    1,
+  );
+  assert.strictEqual(
+    flagged("<span style={{ textTransform: 'uppercase', letterSpacing: '2px' }}>Overview</span>"),
+    1,
+  );
+  assert.strictEqual(
+    flagged("<span style={{ textTransform: `uppercase`, letterSpacing: `.1rem` }}>Overview</span>"),
+    1,
+  );
+  assert.strictEqual(
+    flagged('<span style={{ textTransform: "uppercase", letterSpacing: "1px" }}>Overview</span>'),
+    1,
+  );
+  assert.strictEqual(
+    flagged('<Text style={{ textTransform: "uppercase", letterSpacing: 2 }}>Overview</Text>'),
+    1,
+  );
+
+  for (const spacing of ['"0.01em"', '"normal"', '"-0.02em"', '"0.5px"']) {
+    assert.strictEqual(
+      flagged(`<span style={{ textTransform: "uppercase", letterSpacing: ${spacing} }}>Overview</span>`),
+      0,
+      spacing,
+    );
+  }
+  assert.strictEqual(
+    flagged('<span style={{ textTransform: "none", letterSpacing: "0.1em" }}>Overview</span>'),
+    0,
+  );
+  assert.strictEqual(
+    flagged('<Text style={{ textTransform: "uppercase", letterSpacing: 0.5 }}>Overview</Text>'),
+    0,
+  );
+});
+
 test("tracked-caps-label catches Jetpack Compose and Android XML tracked uppercase labels", () => {
   const composeFlagged = scanSource(
     `@Composable
